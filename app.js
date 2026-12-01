@@ -50,10 +50,10 @@ function modelReturn(r, c, benchmarkGross){
   return 2*(syntheticGross-1)+(c.collateral-fundFee)*years;
 }
 $('sources').onclick=()=>{document.querySelectorAll('[data-source-tab]').forEach((b,i)=>b.classList.toggle('active',i===0));document.querySelectorAll('[data-source-panel]').forEach((p,i)=>p.classList.toggle('hidden',i!==0));$('sourcesDialog').showModal()};document.querySelectorAll('[data-source-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-source-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-source-panel]').forEach(p=>p.classList.toggle('hidden',p.dataset.sourcePanel!==b.dataset.sourceTab))});$('info').onclick=()=>$('assumptions').showModal();$('showTable').onclick=()=>$('spreadDialog').showModal();document.querySelectorAll('.close').forEach(x=>x.onclick=()=>x.closest('dialog').close());
-$('dca').onchange=()=>$('dcaWrap').classList.toggle('hidden',!$('dca').checked);$('reb').onchange=()=>{$('timeFields').classList.toggle('hidden',$('reb').value!=='time');$('thresholdField').classList.toggle('hidden',$('reb').value!=='ratio')};$('reb').onchange();$('mode').onchange=()=>$('fixedField').classList.toggle('hidden',$('mode').value!=='fixed');$('lifeMode').onchange=()=>$('runsWrap').classList.toggle('hidden',$('lifeMode').value!=='bootstrap');
+$('dca').onchange=()=>$('dcaWrap').classList.toggle('hidden',!$('dca').checked);$('reb').onchange=()=>{$('timeFields').classList.toggle('hidden',$('reb').value!=='time');$('thresholdField').classList.toggle('hidden',$('reb').value!=='ratio');$('gainFields').classList.toggle('hidden',$('reb').value!=='gain')};$('reb').onchange();$('mode').onchange=()=>$('fixedField').classList.toggle('hidden',$('mode').value!=='fixed');$('lifeMode').onchange=()=>$('runsWrap').classList.toggle('hidden',$('lifeMode').value!=='bootstrap');
 function tab(p){page=p;seriesMode='both';document.querySelectorAll('[data-series]').forEach(el=>el.className=(el.dataset.series==='both'?'':'alt')+(el.dataset.series==='market'&&p==='life'?' hidden':''));$('tabBack').className=p==='back'?'active':'alt';$('tabLife').className=p==='life'?'active':'alt';$('lifeSettings').classList.toggle('hidden',p!=='life');$('lifeCharts').classList.add('hidden');if(p!=='life')$('lifeProgressWrap').classList.add('hidden');$('resultTitle').textContent=p==='back'?'歷史回測結果':'人生模擬結果';$('result').classList.add('hidden');$('details').classList.add('hidden');$('range').textContent='等待資料';chartPosition=null;$('chartTip').classList.add('hidden');$('message').textContent='選好設定，按計算。'}$('tabBack').onclick=()=>tab('back');$('tabLife').onclick=()=>tab('life');
 $('file').onchange=async e=>{try{let text=(await e.target.files[0].text()).replace(/^\ufeff/,'');let lines=text.trim().split(/\r?\n/);let h=lines.shift().split(',').map(v=>v.trim().toLowerCase().replaceAll('"',''));let di=h.findIndex(v=>['date','日期'].includes(v)),pi=h.findIndex(v=>['total_return','adj close','adj_close','adjusted_close','含息指數','還原收盤價'].includes(v));if(di<0||pi<0)throw Error('缺少 date 或 total_return 欄位。');data=lines.map(line=>{let c=line.split(',');return {date:c[di]?.replaceAll('"','').trim(),price:Number(c[pi]?.replaceAll('"','').trim())}}).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.price>0).sort((a,b)=>a.date.localeCompare(b.date));if(data.length<3)throw Error('能用的資料不到 3 筆。');for(let i=1;i<data.length;i++)if(data[i].date===data[i-1].date)throw Error('日期重複：'+data[i].date);$('start').value=data[0].date;$('end').value=data.at(-1).date;setupDatePickers();$('dataStatus').textContent=`匯入完成：${data.length.toLocaleString()} 筆｜${data[0].date}～${data.at(-1).date}`;}catch(err){data=[];$('dataStatus').textContent='讀不了：'+err.message}};
-function inputs(){const weights=[num('stock')/100,num('lev')/100,num('cash')/100],start=$('start').value,end=$('end').value;if(weights.some(x=>!Number.isFinite(x)||x<0)||Math.abs(weights.reduce((a,b)=>a+b,0)-1)>1e-8)throw Error('0050、正二、現金加起來要等於 100%。');if(num('initial')<0||($('dca').checked&&num('monthly')<0)||(!num('initial')&&!($('dca').checked&&num('monthly')>0)))throw Error('投入金額不對。');if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)throw Error('日期不對。開始日不能晚於結束日。');if(!Number.isFinite(num('interval'))||num('interval')<1||!Number.isFinite(num('threshold'))||num('threshold')<=0)throw Error('再平衡間隔和門檻要大於 0。');if(num('earlyDividend')<0||num('earlyDividend')>3||num('fixed')<=-100||num('collateral')<-20||num('collateral')>20)throw Error('舊股息、期貨差額或利率設定超出範圍。');return {weights,start,end,initial:num('initial'),monthly:$('dca').checked?num('monthly'):0,reb:$('reb').value,interval:Math.floor(num('interval'))*num('unit'),threshold:num('threshold')/100,mode:$('mode').value,fixed:num('fixed'),earlyDividend:num('earlyDividend'),collateral:num('collateral')/100};}
+function inputs(){const weights=[num('stock')/100,num('lev')/100,num('cash')/100],start=$('start').value,end=$('end').value;if(weights.some(x=>!Number.isFinite(x)||x<0)||Math.abs(weights.reduce((a,b)=>a+b,0)-1)>1e-8)throw Error('0050、正二、現金加起來要等於 100%。');if(num('initial')<0||($('dca').checked&&num('monthly')<0)||(!num('initial')&&!($('dca').checked&&num('monthly')>0)))throw Error('投入金額不對。');if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)throw Error('日期不對。開始日不能晚於結束日。');if(!Number.isFinite(num('interval'))||num('interval')<1||!Number.isFinite(num('threshold'))||num('threshold')<=0)throw Error('再平衡間隔和門檻要大於 0。');if($('reb').value==='gain'){const up=$('gainUp').valueAsNumber,down=$('gainDown').valueAsNumber,asset=$('gainAsset').value;if(!Number.isFinite(up)||up<=0||!Number.isFinite(down)||down<=0||down>100)throw Error('上漲門檻須大於 0%，下跌門檻須介於 0%（不含）至 100%。');if(!['stock','lev','any'].includes(asset)||(asset==='stock'&&weights[0]===0)||(asset==='lev'&&weights[1]===0)||(asset==='any'&&weights[0]+weights[1]===0))throw Error('請選擇初始配置中有持有的 ETF 作為漲跌幅基準。');}if(num('earlyDividend')<0||num('earlyDividend')>3||num('fixed')<=-100||num('collateral')<-20||num('collateral')>20)throw Error('舊股息、期貨差額或利率設定超出範圍。');return {weights,start,end,initial:num('initial'),monthly:$('dca').checked?num('monthly'):0,reb:$('reb').value,interval:Math.floor(num('interval'))*num('unit'),threshold:num('threshold')/100,gainUp:num('gainUp')/100,gainDown:num('gainDown')/100,gainAsset:$('gainAsset').value,mode:$('mode').value,fixed:num('fixed'),earlyDividend:num('earlyDividend'),collateral:num('collateral')/100};}
 function allocate(v,w){let lo=0,hi=v.reduce((a,b)=>a+b,0);for(let j=0;j<55;j++){let m=(lo+hi)/2;let cost=0;for(let k=0;k<2;k++){let diff=m*w[k]-v[k];cost+=diff>=0?diff*fee:-diff*(fee+tax)}let total=v[0]+v[1]+v[2];if(m+cost>total)hi=m;else lo=m}return w.map(x=>x*lo)}
 function addMoney(v,amount,w){let net=amount/(1+fee*(w[0]+w[1]));for(let k=0;k<3;k++)v[k]+=net*w[k]}
 function yearsDiff(a,b){return (Date.parse(b)-Date.parse(a))/86400000/365.2425}function xirr(flows,lastDate,lastValue){let ts=flows.map(x=>[yearsDiff(flows[0][0],x[0]),x[1]]);ts.push([yearsDiff(flows[0][0],lastDate),lastValue]);const f=r=>ts.reduce((s,[t,v])=>s+v/Math.pow(1+r,t),0);let low=-.999999,high=1;while(f(high)>0&&high<1e7)high=high*2+1;if(f(low)*f(high)>0)return NaN;for(let i=0;i<100;i++){let m=(low+high)/2;if(f(m)>0)low=m;else high=m}return (low+high)/2}
@@ -74,11 +74,28 @@ function createTimeRebalanceSchedule(anchor,interval){
     return true;
   };
 }
+function gainRebalanceHits(w,gross,asset,up,down){
+  const hits=[];
+  for(let i=0;i<2;i++){
+    if(w[i]<=0||(asset!=='any'&&asset!==(i===0?'stock':'lev')))continue;
+    if(gross[i]>=1+up-1e-10||gross[i]<=1-down+1e-10)hits.push(i);
+  }
+  return hits;
+}
+function createGainRebalanceTracker(c,w){
+  let gross=[1,1];
+  return {
+    update(stock,lev){gross[0]*=stock;gross[1]*=lev},
+    triggered(){return gainRebalanceHits(w,gross,c.gainAsset,c.gainUp,c.gainDown).length>0},
+    reset(){gross=[1,1]}
+  };
+}
 function simulate(rows,c,w=c.weights,detail='full'){
   const full=detail==='full',keepCurve=detail!=='end';
   let v=[0,0,0],flows=[],invested=0,unit=1,peak=1,mdd=0,rets=[],curve=[],prevMonth='';
   let accountPeak=0,accountMdd=0,contributionCount=0,rebalanceCount=0,tradingCosts=0,turnover=0;
   const timeSchedule=c.reb==='time'?createTimeRebalanceSchedule(c.start??rows[0].date,c.interval):null;
+  const gainTracker=c.reb==='gain'?createGainRebalanceTracker(c,w):null;
   for(let i=0;i<rows.length;i++){
     const r=rows[i],month=r.date.slice(0,7);
     if(i){
@@ -86,7 +103,8 @@ function simulate(rows,c,w=c.weights,detail='full'){
       const divRate=(earlyDividends[r.date.slice(0,4)]??0)*c.earlyDividend;
       const daily=(c.indexBenchmark?marketGrossWithDividend(r,c.earlyDividend,benchmarkGross):benchmarkGross*Math.exp(Math.log1p(divRate)*(r.divFraction??0)))-1;
       const levRet=modelReturn({...r,elapsed:r.elapsed??yearsDiff(rows[i-1].date,r.date),divFraction:r.divFraction??0},c,benchmarkGross);
-      v[0]*=Math.max(0,1+daily);v[1]*=Math.max(0,1+levRet);
+      const stockGross=Math.max(0,1+daily),levGross=Math.max(0,1+levRet);
+      v[0]*=stockGross;v[1]*=levGross;if(gainTracker)gainTracker.update(stockGross,levGross);
       const after=v.reduce((a,b)=>a+b,0),dr=before>0?after/before-1:0;
       unit*=1+dr;
       if(full){rets.push(dr);peak=Math.max(peak,unit);mdd=Math.min(mdd,unit/peak-1);if(accountPeak>0)accountMdd=Math.min(accountMdd,after/accountPeak-1)}
@@ -102,12 +120,12 @@ function simulate(rows,c,w=c.weights,detail='full'){
     const total=v.reduce((a,b)=>a+b,0);
     const trigger=!c.indexBenchmark&&i>0&&total>0&&!(r.tradable===false&&w[0]>0)&&(
       (c.reb==='time'&&timeSchedule(Number(r.date.replaceAll('-',''))))||
-      (c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold)));
+      (c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold))||(c.reb==='gain'&&gainTracker.triggered()));
     if(trigger){
       const beforeValues=[...v],before=total,next=allocate(v,w),after=next.reduce((a,b)=>a+b,0);
       const traded=next.reduce((sum,x,k)=>sum+Math.abs(x-beforeValues[k]),0);
       if(traded>.01){rebalanceCount++;turnover+=traded;tradingCosts+=Math.max(0,before-after)}
-      v=next;const factor=after/before;unit*=factor;
+      v=next;if(gainTracker)gainTracker.reset();const factor=after/before;unit*=factor;
       if(full){peak=Math.max(peak,unit);mdd=Math.min(mdd,unit/peak-1);if(rets.length)rets[rets.length-1]=(1+rets.at(-1))*factor-1;if(accountPeak>0)accountMdd=Math.min(accountMdd,after/accountPeak-1)}
     }
     const assets=v.reduce((a,b)=>a+b,0);if(full)accountPeak=Math.max(accountPeak,assets);
@@ -184,14 +202,15 @@ function simulateLifeYears(yearKeys,grouped,c,w=c.weights,keepCurve=true){
   let v=[0,0,0],invested=0,unit=1,prevMonth=0,day=0,curve=[],yearEnds=[];
   // Randomly recombined full years use a virtual January 1 investment start.
   const timeSchedule=c.reb==='time'?createTimeRebalanceSchedule('2000-01-01',c.interval):null;
+  const gainTracker=c.reb==='gain'?createGainRebalanceTracker(c,w):null;
   const first=c.initial+c.monthly;if(first){if(c.indexBenchmark)v[0]+=first;else addMoney(v,first,w);invested+=first;unit=v.reduce((a,b)=>a+b,0)/first}
   if(keepCurve)curve.push({date:'0',value:unit,assets:v.reduce((a,b)=>a+b,0),invested});
   for(let y=0;y<yearKeys.length;y++){for(const r of grouped[yearKeys[y]]){
-    const before=v.reduce((a,b)=>a+b,0);v[0]*=c.indexBenchmark?r.indexGross:r.stockGross;v[1]*=r.levGross;let total=v.reduce((a,b)=>a+b,0);if(before>0)unit*=total/before;
+    const before=v.reduce((a,b)=>a+b,0);v[0]*=c.indexBenchmark?r.indexGross:r.stockGross;v[1]*=r.levGross;if(gainTracker)gainTracker.update(r.stockGross,r.levGross);let total=v.reduce((a,b)=>a+b,0);if(before>0)unit*=total/before;
     const monthN=y*12+r.month-1,monthChanged=monthN!==prevMonth;
     if(monthChanged&&c.monthly){const old=total;if(c.indexBenchmark)v[0]+=c.monthly;else addMoney(v,c.monthly,w);total=v.reduce((a,b)=>a+b,0);unit*=total/(old+c.monthly);invested+=c.monthly}
-    const trigger=!c.indexBenchmark&&day>0&&total>0&&!(r.tradable===false&&w[0]>0)&&((c.reb==='time'&&timeSchedule((2000+y)*10000+r.month*100+r.dayOfMonth))||(c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold)));
-    if(trigger){const old=total;v=allocate(v,w);total=v.reduce((a,b)=>a+b,0);unit*=total/old}
+    const trigger=!c.indexBenchmark&&(day>0||c.reb==='gain')&&total>0&&!(r.tradable===false&&w[0]>0)&&((c.reb==='time'&&timeSchedule((2000+y)*10000+r.month*100+r.dayOfMonth))||(c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold))||(c.reb==='gain'&&gainTracker.triggered()));
+    if(trigger){const old=total;v=allocate(v,w);if(gainTracker)gainTracker.reset();total=v.reduce((a,b)=>a+b,0);unit*=total/old}
     if(keepCurve)curve.push({date:String(++day),value:unit,assets:total,invested});else day++;
     prevMonth=monthN;
   }
@@ -200,7 +219,7 @@ function simulateLifeYears(yearKeys,grouped,c,w=c.weights,keepCurve=true){
   return {end:v.reduce((a,b)=>a+b,0),invested,curve,yearEnds};
 }
 let runCount=0,lastRunSignature='';
-function rebalanceLabel(c){if(c.reb==='none')return '不再平衡';if(c.reb==='time')return `每 ${c.interval} 個月`;return `比例偏離 ${fmt(c.threshold)}`}
+function rebalanceLabel(c){if(c.reb==='none')return '不再平衡';if(c.reb==='time')return `每 ${c.interval} 個月`;if(c.reb==='gain')return `${({stock:'0050',lev:'正二',any:'任一持有 ETF'})[c.gainAsset]} 漲 ${+(c.gainUp*100).toFixed(4)}%／跌 ${+(c.gainDown*100).toFixed(4)}%`;return `比例偏離 ${fmt(c.threshold)}`}
 function markDirty(){if(!$('result').classList.contains('hidden')){$('result').classList.add('stale');$('details').classList.add('stale');$('message').textContent='設定改了。按「重新計算」。'}$('run').textContent='重新計算'}
 document.querySelectorAll('input,select').forEach(el=>{if(el.id!=='file'&&!el.closest('#rebCalc')){el.addEventListener('input',markDirty);el.addEventListener('change',markDirty)}});
 function setLifeProgress(percent,text){
