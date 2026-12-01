@@ -53,17 +53,34 @@ $('sources').onclick=()=>{document.querySelectorAll('[data-source-tab]').forEach
 $('dca').onchange=()=>$('dcaWrap').classList.toggle('hidden',!$('dca').checked);$('reb').onchange=()=>{$('timeFields').classList.toggle('hidden',$('reb').value!=='time');$('thresholdField').classList.toggle('hidden',$('reb').value!=='ratio')};$('reb').onchange();$('mode').onchange=()=>$('fixedField').classList.toggle('hidden',$('mode').value!=='fixed');$('lifeMode').onchange=()=>$('runsWrap').classList.toggle('hidden',$('lifeMode').value!=='bootstrap');
 function tab(p){page=p;seriesMode='both';document.querySelectorAll('[data-series]').forEach(el=>el.className=(el.dataset.series==='both'?'':'alt')+(el.dataset.series==='market'&&p==='life'?' hidden':''));$('tabBack').className=p==='back'?'active':'alt';$('tabLife').className=p==='life'?'active':'alt';$('lifeSettings').classList.toggle('hidden',p!=='life');$('lifeCharts').classList.add('hidden');if(p!=='life')$('lifeProgressWrap').classList.add('hidden');$('resultTitle').textContent=p==='back'?'歷史回測結果':'人生模擬結果';$('result').classList.add('hidden');$('details').classList.add('hidden');$('range').textContent='等待資料';chartPosition=null;$('chartTip').classList.add('hidden');$('message').textContent='選好設定，按計算。'}$('tabBack').onclick=()=>tab('back');$('tabLife').onclick=()=>tab('life');
 $('file').onchange=async e=>{try{let text=(await e.target.files[0].text()).replace(/^\ufeff/,'');let lines=text.trim().split(/\r?\n/);let h=lines.shift().split(',').map(v=>v.trim().toLowerCase().replaceAll('"',''));let di=h.findIndex(v=>['date','日期'].includes(v)),pi=h.findIndex(v=>['total_return','adj close','adj_close','adjusted_close','含息指數','還原收盤價'].includes(v));if(di<0||pi<0)throw Error('缺少 date 或 total_return 欄位。');data=lines.map(line=>{let c=line.split(',');return {date:c[di]?.replaceAll('"','').trim(),price:Number(c[pi]?.replaceAll('"','').trim())}}).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.price>0).sort((a,b)=>a.date.localeCompare(b.date));if(data.length<3)throw Error('能用的資料不到 3 筆。');for(let i=1;i<data.length;i++)if(data[i].date===data[i-1].date)throw Error('日期重複：'+data[i].date);$('start').value=data[0].date;$('end').value=data.at(-1).date;setupDatePickers();$('dataStatus').textContent=`匯入完成：${data.length.toLocaleString()} 筆｜${data[0].date}～${data.at(-1).date}`;}catch(err){data=[];$('dataStatus').textContent='讀不了：'+err.message}};
-function inputs(){const weights=[num('stock')/100,num('lev')/100,num('cash')/100],start=$('start').value,end=$('end').value;if(weights.some(x=>!Number.isFinite(x)||x<0)||Math.abs(weights.reduce((a,b)=>a+b,0)-1)>1e-8)throw Error('0050、正二、現金加起來要等於 100%。');if(num('initial')<0||($('dca').checked&&num('monthly')<0)||(!num('initial')&&!($('dca').checked&&num('monthly')>0)))throw Error('投入金額不對。');if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)throw Error('日期不對。開始日不能晚於結束日。');if(num('interval')<1||num('threshold')<=0)throw Error('再平衡間隔和門檻要大於 0。');if(num('earlyDividend')<0||num('earlyDividend')>3||num('fixed')<=-100||num('collateral')<-20||num('collateral')>20)throw Error('舊股息、期貨差額或利率設定超出範圍。');return {weights,start,end,initial:num('initial'),monthly:$('dca').checked?num('monthly'):0,reb:$('reb').value,interval:Math.floor(num('interval'))*num('unit'),threshold:num('threshold')/100,mode:$('mode').value,fixed:num('fixed'),earlyDividend:num('earlyDividend'),collateral:num('collateral')/100};}
+function inputs(){const weights=[num('stock')/100,num('lev')/100,num('cash')/100],start=$('start').value,end=$('end').value;if(weights.some(x=>!Number.isFinite(x)||x<0)||Math.abs(weights.reduce((a,b)=>a+b,0)-1)>1e-8)throw Error('0050、正二、現金加起來要等於 100%。');if(num('initial')<0||($('dca').checked&&num('monthly')<0)||(!num('initial')&&!($('dca').checked&&num('monthly')>0)))throw Error('投入金額不對。');if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||start>end)throw Error('日期不對。開始日不能晚於結束日。');if(!Number.isFinite(num('interval'))||num('interval')<1||!Number.isFinite(num('threshold'))||num('threshold')<=0)throw Error('再平衡間隔和門檻要大於 0。');if(num('earlyDividend')<0||num('earlyDividend')>3||num('fixed')<=-100||num('collateral')<-20||num('collateral')>20)throw Error('舊股息、期貨差額或利率設定超出範圍。');return {weights,start,end,initial:num('initial'),monthly:$('dca').checked?num('monthly'):0,reb:$('reb').value,interval:Math.floor(num('interval'))*num('unit'),threshold:num('threshold')/100,mode:$('mode').value,fixed:num('fixed'),earlyDividend:num('earlyDividend'),collateral:num('collateral')/100};}
 function allocate(v,w){let lo=0,hi=v.reduce((a,b)=>a+b,0);for(let j=0;j<55;j++){let m=(lo+hi)/2;let cost=0;for(let k=0;k<2;k++){let diff=m*w[k]-v[k];cost+=diff>=0?diff*fee:-diff*(fee+tax)}let total=v[0]+v[1]+v[2];if(m+cost>total)hi=m;else lo=m}return w.map(x=>x*lo)}
 function addMoney(v,amount,w){let net=amount/(1+fee*(w[0]+w[1]));for(let k=0;k<3;k++)v[k]+=net*w[k]}
 function yearsDiff(a,b){return (Date.parse(b)-Date.parse(a))/86400000/365.2425}function xirr(flows,lastDate,lastValue){let ts=flows.map(x=>[yearsDiff(flows[0][0],x[0]),x[1]]);ts.push([yearsDiff(flows[0][0],lastDate),lastValue]);const f=r=>ts.reduce((s,[t,v])=>s+v/Math.pow(1+r,t),0);let low=-.999999,high=1;while(f(high)>0&&high<1e7)high=high*2+1;if(f(low)*f(high)>0)return NaN;for(let i=0;i<100;i++){let m=(low+high)/2;if(f(m)>0)low=m;else high=m}return (low+high)/2}
+function createTimeRebalanceSchedule(anchor,interval){
+  const base=Number(anchor.slice(0,4))*12+Number(anchor.slice(5,7))-1;
+  const anchorDay=Number(anchor.slice(8,10));
+  let period=1;
+  function dueKey(){
+    const monthIndex=base+period*interval,year=Math.floor(monthIndex/12),month=monthIndex%12+1;
+    const leap=year%4===0&&(year%100!==0||year%400===0);
+    const days=month===2?(leap?29:28):[4,6,9,11].includes(month)?30:31;
+    return year*10000+month*100+Math.min(anchorDay,days);
+  }
+  let due=dueKey();
+  return dateKey=>{
+    if(dateKey<due||!Number.isFinite(due))return false;
+    do{period++;due=dueKey()}while(Number.isFinite(due)&&dateKey>=due);
+    return true;
+  };
+}
 function simulate(rows,c,w=c.weights,detail='full'){
   const full=detail==='full',keepCurve=detail!=='end';
   let v=[0,0,0],flows=[],invested=0,unit=1,peak=1,mdd=0,rets=[],curve=[],prevMonth='';
   let accountPeak=0,accountMdd=0,contributionCount=0,rebalanceCount=0,tradingCosts=0,turnover=0;
-  const baseMonth=Number(rows[0].date.slice(0,4))*12+Number(rows[0].date.slice(5,7));
+  const timeSchedule=c.reb==='time'?createTimeRebalanceSchedule(c.start??rows[0].date,c.interval):null;
   for(let i=0;i<rows.length;i++){
-    const r=rows[i],month=r.date.slice(0,7),yr=Number(r.date.slice(0,4));
+    const r=rows[i],month=r.date.slice(0,7);
     if(i){
       const before=v.reduce((a,b)=>a+b,0),benchmarkGross=r.benchmarkGross??r.price/rows[i-1].price;
       const divRate=(earlyDividends[r.date.slice(0,4)]??0)*c.earlyDividend;
@@ -82,9 +99,9 @@ function simulate(rows,c,w=c.weights,detail='full'){
       if(full){peak=Math.max(peak,unit);mdd=Math.min(mdd,unit/peak-1);if(rets.length)rets[rets.length-1]=(1+rets.at(-1))*factor-1;flows.push([r.date,-deposit]);accountPeak=Math.max(accountPeak,after)}
       invested+=deposit;
     }
-    const monthN=yr*12+Number(r.date.slice(5,7)),total=v.reduce((a,b)=>a+b,0);
+    const total=v.reduce((a,b)=>a+b,0);
     const trigger=!c.indexBenchmark&&i>0&&total>0&&!(r.tradable===false&&w[0]>0)&&(
-      (c.reb==='time'&&month!==prevMonth&&(monthN-baseMonth)%c.interval===0)||
+      (c.reb==='time'&&timeSchedule(Number(r.date.replaceAll('-',''))))||
       (c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold)));
     if(trigger){
       const beforeValues=[...v],before=total,next=allocate(v,w),after=next.reduce((a,b)=>a+b,0);
@@ -159,19 +176,21 @@ function prepareLifeYears(rows,c){
     const r=rows[i],benchmarkGross=r.benchmarkGross??r.price/rows[i-1].price,divRate=(earlyDividends[r.date.slice(0,4)]??0)*c.earlyDividend;
     const stockGross=benchmarkGross*Math.exp(Math.log1p(divRate)*(r.divFraction??0)),indexGross=marketGrossWithDividend(r,c.earlyDividend,benchmarkGross);
     const levGross=1+modelReturn({...r,elapsed:r.elapsed??yearsDiff(rows[i-1].date,r.date),divFraction:r.divFraction??0},c,benchmarkGross);
-    (grouped[r.date.slice(0,4)]??=[]).push({stockGross:Math.max(0,stockGross),indexGross:Math.max(0,indexGross),levGross:Math.max(0,levGross),month:Number(r.date.slice(5,7)),tradable:r.tradable});
+    (grouped[r.date.slice(0,4)]??=[]).push({stockGross:Math.max(0,stockGross),indexGross:Math.max(0,indexGross),levGross:Math.max(0,levGross),month:Number(r.date.slice(5,7)),dayOfMonth:Number(r.date.slice(8,10)),tradable:r.tradable});
   }
   return grouped;
 }
 function simulateLifeYears(yearKeys,grouped,c,w=c.weights,keepCurve=true){
   let v=[0,0,0],invested=0,unit=1,prevMonth=0,day=0,curve=[],yearEnds=[];
+  // Randomly recombined full years use a virtual January 1 investment start.
+  const timeSchedule=c.reb==='time'?createTimeRebalanceSchedule('2000-01-01',c.interval):null;
   const first=c.initial+c.monthly;if(first){if(c.indexBenchmark)v[0]+=first;else addMoney(v,first,w);invested+=first;unit=v.reduce((a,b)=>a+b,0)/first}
   if(keepCurve)curve.push({date:'0',value:unit,assets:v.reduce((a,b)=>a+b,0),invested});
   for(let y=0;y<yearKeys.length;y++){for(const r of grouped[yearKeys[y]]){
     const before=v.reduce((a,b)=>a+b,0);v[0]*=c.indexBenchmark?r.indexGross:r.stockGross;v[1]*=r.levGross;let total=v.reduce((a,b)=>a+b,0);if(before>0)unit*=total/before;
     const monthN=y*12+r.month-1,monthChanged=monthN!==prevMonth;
     if(monthChanged&&c.monthly){const old=total;if(c.indexBenchmark)v[0]+=c.monthly;else addMoney(v,c.monthly,w);total=v.reduce((a,b)=>a+b,0);unit*=total/(old+c.monthly);invested+=c.monthly}
-    const trigger=!c.indexBenchmark&&day>0&&total>0&&!(r.tradable===false&&w[0]>0)&&((c.reb==='time'&&monthChanged&&monthN%c.interval===0)||(c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold)));
+    const trigger=!c.indexBenchmark&&day>0&&total>0&&!(r.tradable===false&&w[0]>0)&&((c.reb==='time'&&timeSchedule((2000+y)*10000+r.month*100+r.dayOfMonth))||(c.reb==='ratio'&&v.some((x,k)=>Math.abs(x/total-w[k])>=c.threshold)));
     if(trigger){const old=total;v=allocate(v,w);total=v.reduce((a,b)=>a+b,0);unit*=total/old}
     if(keepCurve)curve.push({date:String(++day),value:unit,assets:total,invested});else day++;
     prevMonth=monthN;
@@ -183,7 +202,7 @@ function simulateLifeYears(yearKeys,grouped,c,w=c.weights,keepCurve=true){
 let runCount=0,lastRunSignature='';
 function rebalanceLabel(c){if(c.reb==='none')return '不再平衡';if(c.reb==='time')return `每 ${c.interval} 個月`;return `比例偏離 ${fmt(c.threshold)}`}
 function markDirty(){if(!$('result').classList.contains('hidden')){$('result').classList.add('stale');$('details').classList.add('stale');$('message').textContent='設定改了。按「重新計算」。'}$('run').textContent='重新計算'}
-document.querySelectorAll('input,select').forEach(el=>{if(el.id!=='file'){el.addEventListener('input',markDirty);el.addEventListener('change',markDirty)}});
+document.querySelectorAll('input,select').forEach(el=>{if(el.id!=='file'&&!el.closest('#rebCalc')){el.addEventListener('input',markDirty);el.addEventListener('change',markDirty)}});
 function setLifeProgress(percent,text){
   const value=Math.max(0,Math.min(100,Math.round(percent)));
   $('lifeProgressWrap').classList.remove('hidden');$('lifeProgressText').textContent=text;$('lifeProgressPct').textContent=value+'%';$('lifeProgressBar').style.width=value+'%';
@@ -246,7 +265,7 @@ async function run(){
     if(!paths.length)throw Error('這段資料湊不出完整投資年數。');
     const results=[];
     for(let i=0;i<paths.length;i++){
-      const rawA=isBootstrap?simulateLifeYears(paths[i],lifeYearGroups,c,c.weights,true):simulate(paths[i],c,c.weights,'curve');
+      const rawA=isBootstrap?simulateLifeYears(paths[i],lifeYearGroups,c,c.weights,true):simulate(paths[i],{...c,start:paths[i][0].date},c.weights,'curve');
       const rawB=isBootstrap?simulateLifeYears(paths[i],lifeYearGroups,lifeBenchmarkConfig,[1,0,0],true):simulate(paths[i],lifeBenchmarkConfig,[1,0,0],'curve');
       const a={...rawA,mdd:curveDrawdown(rawA.curve),horizons:isBootstrap?rawA.yearEnds:summarizeHorizons(rawA.curve,years,false),curve:compressCurve(rawA.curve,isBootstrap)};
       const b={...rawB,mdd:curveDrawdown(rawB.curve),horizons:isBootstrap?rawB.yearEnds:summarizeHorizons(rawB.curve,years,false),curve:compressCurve(rawB.curve,isBootstrap)};
